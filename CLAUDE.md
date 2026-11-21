@@ -36,9 +36,11 @@ Repeat this cycle for each logical unit of work. Never skip steps or reorder the
 
 | Artifact | Tool | When |
 |----------|------|------|
-| All YAML | `yamllint` | Every commit (tox, pre-commit) |
-| Tekton Task/Pipeline YAML | `tekton-lint` | Every commit (tox) |
-| Python CLI tools | `pytest` with 100% coverage | Every commit (tox) |
+| All YAML | `yamllint` | Every commit (`tox`) |
+| Tekton Task/Pipeline/Trigger YAML | `tekton-lint` | After a change under `tekton/` (`tox -e tekton-lint`); CI job Extended Validation |
+| Workload overlays | `kustomize build` | After a change under `workloads/` (`tox -e validate-kustomize`); no CI job |
+| Python CLI tools | `pytest` with 100% coverage | Every commit (`tox`) |
+| Tekton YAML, RBAC and documents against the code | `pytest` validation tests | Every commit (`tox`) |
 | Pipeline integration | Manual `tkn pipeline start` on hub | Per-phase acceptance |
 | End-to-end lifecycle | Provision → post-provision → deprovision on test cluster | Phase 3+ |
 
@@ -48,11 +50,13 @@ Repeat this cycle for each logical unit of work. Never skip steps or reorder the
 tests/
 ├── conftest.py
 ├── unit/           # Python CLI tool tests (all tasks)
+├── validation/     # Tekton YAML, RBAC and document checks against the code
 └── data/           # fixtures (sample cluster dirs, expected outputs)
 ```
 
 **Rules:**
-- `tox` orchestrates all checks — `tox` must pass before any commit
+- `tox` runs the default checks (`test`, `yamllint`, `black`, `mypy`, `pylint`, `bandit`) — it must pass before any commit
+- `tox -e tekton-lint` and `tox -e validate-kustomize` are outside the default run — run them after a change under `tekton/` or `workloads/`
 - Python CLI tools require pytest tests before implementation (TDD)
 - Integration tests are run manually against a real hub cluster, not in CI initially
 
@@ -60,7 +64,8 @@ tests/
 
 **Linting (all via `tox`):**
 - `yamllint` — all YAML files
-- `tekton-lint` — Tekton Task/Pipeline definitions
+- `tekton-lint` — Tekton Task/Pipeline/Trigger definitions (`tox -e tekton-lint`)
+- `kustomize build` — every overlay under `workloads/` (`tox -e validate-kustomize`)
 - `ansible-lint` — Ansible playbooks/roles (when Ansible is added)
 - `black` + `mypy` + `pylint` + `bandit` — Python code (from Phase 1)
 
