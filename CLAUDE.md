@@ -10,6 +10,8 @@ OpenShift cluster fleet management control plane for Red Hat OpenShift Partner L
 tekton/             — Pipeline, Task, EventListener, Trigger definitions
 hub-config/         — cert-manager, baseline hub operators
 workloads/          — Tier-specific day-2 overlays (base / virt / ai / coco)
+fleet/              — Python CLI tools that implement the Tekton tasks
+tests/              — Unit tests of the CLI tools; validation tests of manifests and documents
 docs/               — Architecture, runbooks, diagrams
 ```
 
