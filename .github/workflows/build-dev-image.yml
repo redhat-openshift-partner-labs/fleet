@@ -1,0 +1,42 @@
+name: Build Dev Image
+
+# Manual trigger only; no build on push.
+on:
+  workflow_dispatch:
+
+jobs:
+  build-push:
+    # Does not run in the prod repository after the file is merged there.
+    if: github.repository == 'redhat-openshift-partner-labs/staging-fleet'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      # The tag names the commit of the ref that the run was started on.
+      - name: Compute the tag
+        id: tag
+        run: |
+          tag="dev-${GITHUB_SHA::7}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "quay.io/rhopl/fleet-pipeline:${tag}" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: quay.io
+          username: ${{ secrets.QUAY_USERNAME }}
+          password: ${{ secrets.QUAY_PASSWORD }}
+
+      - uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: quay.io/rhopl/fleet-pipeline:${{ steps.tag.outputs.tag }}
+          # Quay deletes the tag 14 days after the push.
+          labels: quay.expires-after=14d
+          platforms: linux/amd64
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
