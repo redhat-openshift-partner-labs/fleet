@@ -87,6 +87,15 @@ def test_documents_name_the_platforms_of_the_image_build():
         assert named == platforms, f"{path.name} names {sorted(named)}"
 
 
+def test_release_build_runs_in_the_prod_repository_only():
+    workflow = yaml.safe_load(BUILD_WORKFLOW.read_text(encoding="utf-8"))
+    jobs = workflow["jobs"]
+    prod = "github.repository == 'redhat-openshift-partner-labs/fleet'"
+    assert jobs["build-push"]["if"] == prod
+    # GitHub skips a job whose needed job was skipped.
+    assert jobs["release"]["needs"] == "build-push"
+
+
 def version_check() -> str:
     """Script of the step that compares the tag with the package version."""
     steps = build_steps()
