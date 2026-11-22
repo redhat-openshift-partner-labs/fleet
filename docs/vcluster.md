@@ -43,6 +43,8 @@ The pipeline has nine parameters and the workspace `shared-workspace`.
 | `create-aws-creds` | `false` | `true` creates a placeholder Secret `aws-credentials` |
 | `timeout` | `600` | Seconds to wait for the `post-provision` run |
 
+To run the test on a commit that has no release, build its image and pass it as `pipeline-image`; see [Dev image](developer-guide.md#dev-image).
+
 > **To be verified:** the command that starts the pipeline. This section will hold it once it is confirmed on a hub.
 
 No task writes to the workspace before `create-test-vcluster`, so a `values-file` must already be on the volume that the run gets.
