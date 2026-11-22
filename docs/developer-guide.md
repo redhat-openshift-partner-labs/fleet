@@ -252,10 +252,66 @@ To rebuild locally:
 podman build -t fleet-pipeline:dev .
 ```
 
-A tag that starts with `v` runs `.github/workflows/build-image.yml`. The
-workflow builds the image for `linux/amd64`, pushes it to
-`quay.io/rhopl/fleet-pipeline` with the version and `latest` as tags, and
-creates the GitHub release. [Release](#release) lists the steps.
+A tag that starts with `v` runs `.github/workflows/build-image.yml`. In the
+repository `redhat-openshift-partner-labs/fleet`, the workflow builds the
+image for `linux/amd64`, pushes it to `quay.io/rhopl/fleet-pipeline` with the
+version and `latest` as tags, and creates the GitHub release.
+[Release](#release) lists the steps.
+
+### Dev image
+
+`.github/workflows/build-dev-image.yml` builds the image of one commit for
+`linux/amd64` and pushes it to `quay.io/rhopl/fleet-pipeline` with the tag
+`dev-<sha7>`: `dev-` and the first seven characters of the commit. A run on a
+hub can then use a commit that has no release.
+
+| Property | Value |
+|---|---|
+| Trigger | `workflow_dispatch` only; a push starts no build |
+| Repository | The job runs in `redhat-openshift-partner-labs/staging-fleet` only |
+| Commit | The head of the ref given with `--ref`; the commit must be pushed |
+| Tag lifetime | Quay deletes the tag 14 days after the push |
+| Secrets | `QUAY_USERNAME` and `QUAY_PASSWORD` of a robot account that can write to the image repository |
+
+GitHub starts a `workflow_dispatch` workflow only when its file is on the
+default branch of the repository.
+
+1. Push the branch and start the build:
+
+   ```bash
+   gh workflow run build-dev-image.yml --ref "$(git branch --show-current)"
+   ```
+
+2. Wait for the run. Its summary holds the image reference.
+
+   ```bash
+   gh run watch "$(gh run list --workflow build-dev-image.yml --limit 1 --json databaseId --jq '.[0].databaseId')" --exit-status
+   ```
+
+3. Add the parameter to the `tkn pipeline start` command of the run:
+
+   ```bash
+   -p pipeline-image=quay.io/rhopl/fleet-pipeline:dev-$(git rev-parse HEAD | cut -c1-7)
+   ```
+
+`load-config` returns a `pipeline-image` parameter that differs from the
+default in place of the ConfigMap value, so every task of that run uses the
+image. `test-vcluster` passes the image to the `post-provision` run it creates.
+The runs that `trigger-provision` and `trigger-post-provision` create do not
+receive the parameter; they use the key `pipeline-image` of the ConfigMap
+`fleet-pipeline-config`.
+
+The image holds the `fleet` package and the tools of the `Dockerfile`. A run
+reads two other parts of a commit from elsewhere:
+
+| Part of the commit | Where a run reads it | Command or key |
+|---|---|---|
+| Task, Pipeline and Trigger YAML | The objects on the hub | `oc apply -n openshift-pipelines -k tekton/tasks`, and the same for `tekton/pipelines` and `tekton/triggers` |
+| Overlays under `workloads/` | The clone that `post-provision` makes | Keys `git-repo-url` and `git-revision` of the ConfigMap `fleet-pipeline-config` |
+
+`oc apply -k tekton/` also writes the defaults of the ConfigMap and the
+placeholder of the pull secret; see
+[hub-setup.md](hub-setup.md#3-install-the-pipelines).
 
 ### Maintenance: CentOS signing key
 
@@ -273,10 +329,11 @@ identifies the key.
 | Key file | `https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official-SHA256` |
 
 The key has no expiry date, so no date announces a rotation. The image is built by
-`.github/workflows/build-image.yml` on a `v*` tag push and by a local
+`.github/workflows/build-image.yml` on a `v*` tag push, by
+`.github/workflows/build-dev-image.yml` on request, and by a local
 `podman build`; `ci.yml` does not build it. A change of the key or of the key file
-appears as a failed image build at the next tag push. Published images are
-unaffected.
+appears as a failed image build at the next tag push or dev image build.
+Published images are unaffected.
 
 | Build output | Cause |
 |--------------|-------|
@@ -494,6 +551,10 @@ document. The task of a pipeline is described once, in the task tables of
 | | The platforms named in this guide or in `README.md` differ from the platforms of `.github/workflows/build-image.yml` |
 | | `build-image.yml` lacks the step that compares the tag with the version of `pyproject.toml`, the step runs after the build, or its script accepts a tag that differs |
 | | "Release" does not name `pyproject.toml` or the release commit message |
+| | The job `build-push` of `build-image.yml` is not restricted to the repository `redhat-openshift-partner-labs/fleet`, or `release` does not need it |
+| `tests/validation/test_dev_image_workflow.py` | `build-dev-image.yml` has a trigger other than `workflow_dispatch`, its job is not restricted to the repository `redhat-openshift-partner-labs/staging-fleet`, or the job has a permission other than `contents: read` |
+| | It pushes a tag other than `dev-<sha7>`, or its image name or platform differs from `build-image.yml` |
+| | The image lacks the label `quay.expires-after` |
 | `tests/validation/test_coco_tier_doc.py` | A failure message of `docs/coco-tier.md` is in none of the modules of the `coco` tier |
 | | Its failure table names a task that no pipeline has |
 | `tests/validation/test_triggers.py` | A trigger of the EventListener lacks the `github` interceptor with the Secret `fleet-webhook-secret` |
@@ -636,6 +697,10 @@ match `sno.svg` of the aci-assessment repository byte for byte.
 The tag of a release is `v` followed by the `version` of `pyproject.toml`.
 `build-image.yml` compares the two after the checkout and fails on a
 difference. A failed run pushes no image and creates no GitHub release.
+
+The build job of `build-image.yml` runs in the repository
+`redhat-openshift-partner-labs/fleet` only. A `v*` tag pushed to another
+repository that holds the workflow builds no image and creates no release.
 
 1. Set `version` under `[tool.poetry]` in `pyproject.toml` to the new version.
 
