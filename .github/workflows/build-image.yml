@@ -7,6 +7,8 @@ on:
 
 jobs:
   build-push:
+    # A tag in another repository that holds this file publishes no release image.
+    if: github.repository == 'redhat-openshift-partner-labs/fleet'
     runs-on: ubuntu-latest
     permissions:
       contents: read
