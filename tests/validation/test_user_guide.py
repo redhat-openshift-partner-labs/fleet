@@ -47,3 +47,35 @@ def test_crossplane_api_groups_are_the_ones_the_tasks_use():
     used = "\n".join(path.read_text(encoding="utf-8") for path in sources)
     unknown = sorted(group for group in groups if group not in used)
     assert not unknown, f"user-guide.md uses API groups no task uses: {unknown}"
+
+
+CONSOLE_DEMOS = ROOT / "fleet" / "tasks" / "install_console_demos.py"
+
+
+def console_demos_rows() -> list[list[str]]:
+    text = GUIDE.read_text(encoding="utf-8")
+    section = text.split("\n## Troubleshooting\n", 1)[1].split("\n## ", 1)[0]
+    rows = [
+        [cell.strip() for cell in line.strip("|").split("|")]
+        for line in section.splitlines()
+        if line.startswith("| `install-console-demos` |")
+    ]
+    return rows
+
+
+def test_console_demos_failure_messages_are_in_the_code_of_the_task():
+    code = CONSOLE_DEMOS.read_text(encoding="utf-8")
+    rows = console_demos_rows()
+    assert rows, "user-guide.md has no troubleshooting row for install-console-demos"
+    for row in rows:
+        messages = re.findall(r"`([^`]+)`", row[1])
+        assert messages, row
+        missing = [message for message in messages if message not in code]
+        assert not missing, f"not a message of install_console_demos.py: {missing}"
+
+
+def test_tier_table_names_the_console_demos_plugin_for_virt():
+    text = GUIDE.read_text(encoding="utf-8")
+    section = text.split("\n## Tiers\n", 1)[1].split("\n## ", 1)[0]
+    (virt,) = [line for line in section.splitlines() if line.startswith("| `virt` |")]
+    assert "`console-demos-ocp-virtualization`" in virt

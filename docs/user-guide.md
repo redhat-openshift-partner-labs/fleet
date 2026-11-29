@@ -112,7 +112,7 @@ The scaffold writes the tier as the label `tier` of the ManagedCluster. `post-pr
 | Tier | Installed on the spoke | Input beyond the scaffold arguments | Reference |
 |---|---|---|---|
 | `base` | OAuth, TLS certificate, RBAC and the `workloads/base` overlay. Every tier includes these. | None | [architecture.md](architecture.md#post-provision) |
-| `virt` | OpenShift Virtualization, and Node Feature Discovery when the spoke catalog has it. The hub adds a bare-metal worker MachinePool. | None | [architecture.md](architecture.md#post-provision) |
+| `virt` | OpenShift Virtualization, Node Feature Discovery when the spoke catalog has it, and the console plugin `console-demos-ocp-virtualization`, which adds the virtualization demos to the console Quick Starts. The hub adds a bare-metal worker MachinePool. | None | [architecture.md](architecture.md#post-provision) |
 | `ai` | OpenShift AI 2.x or 3.x. With `ai-accelerator: nvidia-gpu`, also the GPU operators and a GPU worker MachinePool. | `openshift-ai-version`, `ai-accelerator` | [per-cluster-metadata.md](per-cluster-metadata.md#ai-accelerator), [ai-tier.md](ai-tier.md) |
 | `coco` | OpenShift sandboxed containers with peer pods on AWS | Region, OpenShift version and pod VM instance type have limits | [coco-tier.md](coco-tier.md) |
 
@@ -336,6 +336,10 @@ Find the failed task with `tkn pipelinerun describe`, read its log, and look up 
 |---|---|---|---|
 | `register-keycloak-client` | `Failed to get Keycloak admin token (HTTP <code>)` or `Realm '<realm>' not found` | `oc get secret keycloak-admin -n openshift-pipelines`, and `keycloak-url` and `keycloak-realm` in ConfigMap `fleet-pipeline-config` | Correct the Secret or the ConfigMap value. |
 | `wait-for-ssl-ready` | `Certificate not ready` | `oc describe certificate <name>-wildcard-certificate -n openshift-ingress` and `oc describe clusterissuer letsencrypt-<name>` | Fix the cause the conditions name. |
+| `install-console-demos` | `Failed to read hub Secret` or `has no value for key` | `oc get secret console-demos-pull-secret -n openshift-pipelines -o jsonpath='{.data}'` shows the keys `quay_username` and `quay_password` | Create the Secret; see [hub-setup.md](hub-setup.md#11-store-the-pull-credential-of-the-console-demos-image). |
+| `install-console-demos` | `Image registry of the spoke has managementState` | `oc get configs.imageregistry.operator.openshift.io cluster -o jsonpath='{.spec.managementState}'` on the spoke | Set the registry of the spoke to `Managed` with storage. |
+| `install-console-demos` | `Failed to copy the plugin image to the spoke` and the error of the registry | `unauthorized` for quay.io: the robot account of the Secret cannot read the repository. `manifest unknown`: `console-demos-version` in ConfigMap `fleet-pipeline-config` names no released tag. | Correct the Secret or the version. |
+| `install-console-demos` | `Failed to install the console demos chart` and the error of `helm` | `oc get pods -n console-demos-ocp-virtualization` and `oc get events -n console-demos-ocp-virtualization` on the spoke | Fix the cause the events name. |
 | `create-access-paste` | `Failed to create PrivateBin paste` | `privatebin-url` in ConfigMap `fleet-pipeline-config` | Correct the URL, or restore the PrivateBin service. |
 
 The tasks of the `coco` tier are in [coco-tier.md](coco-tier.md#failure-messages).
