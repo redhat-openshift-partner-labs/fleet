@@ -52,6 +52,19 @@ def test_image_section_lists_the_packages_of_the_runtime_stage():
     assert not missing, f"docs/developer-guide.md does not list {missing}"
 
 
+def test_image_section_lists_the_tools_copied_from_the_build_stage():
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    tools = re.findall(
+        r"^COPY --from=build /tmp/(\w+) /usr/local/bin/\1$", dockerfile, re.M
+    )
+    assert tools
+
+    text = GUIDE.read_text(encoding="utf-8")
+    section = text.split("\n## Container Image\n", 1)[1].split("\n## ", 1)[0]
+    missing = [tool for tool in tools if f"`{tool}`" not in section]
+    assert not missing, f"docs/developer-guide.md does not list {missing}"
+
+
 BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "build-image.yml"
 
 
