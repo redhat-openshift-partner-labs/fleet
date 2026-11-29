@@ -236,9 +236,10 @@ the four CLI tools.
 The pipeline image is a multi-stage build (`Dockerfile`):
 
 - Build stage: UBI 9 with Python 3.11. It installs the `fleet` package with
-  `pip` and downloads `oc`, `kubectl`, `kustomize`, `vcluster` and
-  `privatebin`.
-- Runtime stage: UBI 9 minimal with those five tools, `qemu-img`, the packages
+  `pip` and downloads `oc`, `kubectl`, `kustomize`, `vcluster`,
+  `privatebin` and `helm`. `privatebin` and `helm` are pinned by version and
+  SHA-256 in `ARG` lines; a new version needs both values.
+- Runtime stage: UBI 9 minimal with those six tools, `qemu-img`, the packages
   `openssh-clients`, `openssl-libs`, `ca-certificates`, `jq`, `httpd-tools`
   and `tzdata`, and every `fleet-*` entry point.
 
