@@ -1,0 +1,28 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: install-console-demos
+spec:
+  params:
+    - name: cluster-name
+      type: string
+    - name: pipeline-image
+      type: string
+    - name: console-demos-pull-secret
+      type: string
+    - name: console-demos-version
+      type: string
+  workspaces:
+    - name: source
+  steps:
+    - name: install-console-demos
+      image: $(params.pipeline-image)
+      imagePullPolicy: IfNotPresent
+      script: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+        fleet-install-console-demos \
+          --cluster-name "$(params.cluster-name)" \
+          --spoke-kubeconfig "$(workspaces.source.path)/kubeconfig" \
+          --pull-secret "$(params.console-demos-pull-secret)" \
+          --version "$(params.console-demos-version)"

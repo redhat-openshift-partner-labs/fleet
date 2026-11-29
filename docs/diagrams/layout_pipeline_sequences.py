@@ -57,7 +57,7 @@ SEQUENCES = {
     },
     "post-provision": {
         "title": "post-provision pipeline: sequence",
-        "subtitle": "The calls each of the twenty-three tasks makes, in an order the "
+        "subtitle": "The calls each of the twenty-four tasks makes, in an order the "
         "pipeline allows.",
         "xs": (380, 600, 740, 860, 960, 1060, 1170),
     },

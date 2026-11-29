@@ -178,6 +178,7 @@ def test_every_tier_condition_lists_coco_or_belongs_to_another_tier():
     other_tier_tasks = {
         "apply-virt-workloads",
         "add-baremetal-workers",
+        "install-console-demos",
         "apply-ai-workloads",
         "add-ai-workers",
     }
@@ -285,7 +286,7 @@ def test_rbac_waits_for_the_coco_workloads():
     task = _load_tasks_by_name()["configure-spoke-rbac"]
     assert task.get("runAfter") == [
         "apply-base-workloads",
-        "add-baremetal-workers",
+        "install-console-demos",
         "add-ai-workers",
         "apply-coco-workloads",
     ]
@@ -304,6 +305,7 @@ def test_coco_selects_base_and_coco_tasks_only():
     for name in (
         "apply-virt-workloads",
         "add-baremetal-workers",
+        "install-console-demos",
         "apply-ai-workloads",
         "add-ai-workers",
     ):
@@ -315,3 +317,75 @@ def test_other_tiers_do_not_select_coco_tasks():
     for tier in ("base", "virt", "ai"):
         for name in COCO_TASKS:
             assert not _task_runs_for(tasks[name], {"tier": tier}), (tier, name)
+
+
+# ---------------------------------------------------------------------------
+# tier=virt: the console demos plugin, after the bare-metal workers
+# ---------------------------------------------------------------------------
+
+CONSOLE_DEMOS_TASK = PIPELINE_PATH.parents[1] / "tasks" / "install-console-demos.yaml"
+
+
+def test_install_console_demos_runs_only_for_virt_after_the_baremetal_workers():
+    task = _load_tasks_by_name()["install-console-demos"]
+    assert task["taskRef"] == {"name": "install-console-demos"}
+    assert _tier_when_values(task) == ["virt"]
+    assert task.get("runAfter") == ["add-baremetal-workers"]
+    assert task["workspaces"] == SOURCE_WORKSPACE
+
+
+def test_install_console_demos_reads_the_secret_name_and_version_from_load_config():
+    task = _load_tasks_by_name()["install-console-demos"]
+    params = {param["name"]: param["value"] for param in task["params"]}
+    assert params == {
+        "cluster-name": "$(params.cluster-name)",
+        "pipeline-image": "$(tasks.load-config.results.pipeline-image)",
+        "console-demos-pull-secret": "$(tasks.load-config.results.console-demos-pull-secret)",
+        "console-demos-version": "$(tasks.load-config.results.console-demos-version)",
+    }
+
+
+def test_install_console_demos_task_is_a_stub_of_the_cli():
+    spec = yaml.safe_load(CONSOLE_DEMOS_TASK.read_text())["spec"]
+    assert {param["name"] for param in spec["params"]} == {
+        "cluster-name",
+        "pipeline-image",
+        "console-demos-pull-secret",
+        "console-demos-version",
+    }
+    assert [workspace["name"] for workspace in spec["workspaces"]] == ["source"]
+    (step,) = spec["steps"]
+    assert step["image"] == "$(params.pipeline-image)"
+    assert step["imagePullPolicy"] == "IfNotPresent"
+    script = step["script"]
+    assert "fleet-install-console-demos" in script
+    assert '--cluster-name "$(params.cluster-name)"' in script
+    assert '--spoke-kubeconfig "$(workspaces.source.path)/kubeconfig"' in script
+    assert '--pull-secret "$(params.console-demos-pull-secret)"' in script
+    assert '--version "$(params.console-demos-version)"' in script
+
+
+def test_quay_credential_is_no_parameter_result_or_variable_of_a_pipeline_object():
+    """The CLI reads the Secret; a Tekton param or result would store the value in a TaskRun."""
+    tekton = PIPELINE_PATH.parents[1]
+    for path in sorted(tekton.rglob("*.yaml")):
+        text = path.read_text()
+        assert "quay_password" not in text and "quay_username" not in text, path
+    spec = yaml.safe_load(CONSOLE_DEMOS_TASK.read_text())["spec"]
+    (step,) = spec["steps"]
+    assert "env" not in step and "envFrom" not in step
+    assert "volumes" not in spec
+
+
+def test_install_console_demos_is_in_the_task_kustomization():
+    kustomization = yaml.safe_load(
+        (PIPELINE_PATH.parents[1] / "tasks" / "kustomization.yaml").read_text()
+    )
+    assert "install-console-demos.yaml" in kustomization["resources"]
+
+
+def test_only_virt_selects_the_console_demos_task():
+    task = _load_tasks_by_name()["install-console-demos"]
+    assert _task_runs_for(task, {"tier": "virt"})
+    for tier in ("base", "ai", "coco"):
+        assert not _task_runs_for(task, {"tier": tier}), tier
