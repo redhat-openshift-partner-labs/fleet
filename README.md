@@ -30,7 +30,7 @@ It does not hold cluster definitions or tenant application manifests. Cluster de
 |---|---|---|
 | [`pre-provision`](tekton/pipelines/pre-provision.yaml) | Creates the cluster namespace, SSH key, pull secret and IAM credentials, validates the cluster inputs, and starts `provision` | 14 |
 | [`provision`](tekton/pipelines/provision.yaml) | Applies the cluster resources, waits for Hive and the ManagedCluster, reads the tier, and starts `post-provision` | 11 |
-| [`post-provision`](tekton/pipelines/post-provision.yaml) | Configures OAuth, the TLS certificate and RBAC on the spoke, applies the tier workloads, and publishes the access details | 23 |
+| [`post-provision`](tekton/pipelines/post-provision.yaml) | Configures OAuth, the TLS certificate and RBAC on the spoke, applies the tier workloads, and publishes the access details | 24 |
 | [`deprovision`](tekton/pipelines/deprovision.yaml) | Terminates the pod VMs of a `coco` cluster, deletes the cluster, waits for the Hive uninstall, removes hub artifacts, and records the result | 7 |
 | [`test-vcluster`](tekton/pipelines/test-vcluster.yaml) | Runs `post-provision` against a temporary vCluster on the hub | 5 |
 

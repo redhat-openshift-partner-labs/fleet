@@ -101,6 +101,15 @@ sequenceDiagram
             Note over Pipe,Git: add-baremetal-workers
             Pipe->>Hub: create a bare-metal worker MachinePool
         end
+
+        rect rgb(246, 248, 250)
+            Note over Pipe,Git: install-console-demos
+            Pipe->>Hub: read the quay.io credential<br/>from a hub Secret
+            Pipe->>Spoke: create the namespace and a push account, enable the registry route
+            Pipe->>Spoke: copy the plugin image from quay.io into the internal registry
+            Pipe->>Spoke: install the Helm chart of the release, check the console plugin list
+            Pipe->>Spoke: delete the push account, restore the registry route
+        end
     end
 
     opt tier is ai

@@ -164,6 +164,7 @@ REQUIRED_SECRETS = [
     "fleet-github-app-key",
     "keycloak-admin",
     "fleet-iam-read-only",
+    "console-demos-pull-secret",
 ]
 
 

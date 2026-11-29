@@ -27,6 +27,7 @@ flowchart TB
         subgraph Virt["tier: virt"]
             apply_virt_workloads["apply-virt-workloads<br/>installs Node Feature Discovery and<br/>OpenShift Virtualization on the spoke"]
             add_baremetal_workers["add-baremetal-workers<br/>creates a bare-metal worker MachinePool<br/>on the hub"]
+            install_console_demos["install-console-demos<br/>copies the console demos image into the<br/>spoke registry and installs its Helm chart"]
         end
         subgraph Ai["tier: ai"]
             apply_ai_workloads["apply-ai-workloads<br/>installs the OpenShift AI 2.x or 3.x operators<br/>on the spoke; GPU operators for nvidia-gpu"]
@@ -58,13 +59,14 @@ flowchart TB
     configure_spoke_default_cert -->|tier: base, virt, ai, coco| apply_base_workloads
     apply_base_workloads --> apply_virt_workloads
     apply_virt_workloads --> add_baremetal_workers
+    add_baremetal_workers --> install_console_demos
     apply_base_workloads --> apply_ai_workloads
     apply_ai_workloads -->|nvidia-gpu| add_ai_workers
     apply_base_workloads --> prepare_podvm_aws
     prepare_podvm_aws --> build_podvm_image_aws
     build_podvm_image_aws --> apply_coco_workloads
     apply_base_workloads --> configure_spoke_rbac
-    add_baremetal_workers --> configure_spoke_rbac
+    install_console_demos --> configure_spoke_rbac
     add_ai_workers --> configure_spoke_rbac
     apply_coco_workloads --> configure_spoke_rbac
     configure_spoke_rbac --> create_access_paste
@@ -81,5 +83,5 @@ flowchart TB
     class add_baremetal_workers,add_ai_workers core
     class register_keycloak_client,prepare_podvm_aws,build_podvm_image_aws,create_access_paste gate
     class configure_spoke_oauth,configure_spoke_default_cert,apply_base_workloads out
-    class apply_virt_workloads,apply_ai_workloads,apply_coco_workloads out
+    class apply_virt_workloads,install_console_demos,apply_ai_workloads,apply_coco_workloads out
     class configure_spoke_rbac,finalize_spoke out

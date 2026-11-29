@@ -369,6 +369,29 @@ spec:
         - name: pipeline-image
           value: $(tasks.load-config.results.pipeline-image)
 
+    - name: install-console-demos
+      when:
+        - input: $(params.tier)
+          operator: in
+          values:
+            - "virt"
+      taskRef:
+        name: install-console-demos
+      runAfter:
+        - add-baremetal-workers
+      params:
+        - name: cluster-name
+          value: $(params.cluster-name)
+        - name: pipeline-image
+          value: $(tasks.load-config.results.pipeline-image)
+        - name: console-demos-pull-secret
+          value: $(tasks.load-config.results.console-demos-pull-secret)
+        - name: console-demos-version
+          value: $(tasks.load-config.results.console-demos-version)
+      workspaces:
+        - name: source
+          workspace: shared-workspace
+
     - name: apply-ai-workloads
       when:
         - input: $(params.tier)
@@ -500,7 +523,7 @@ spec:
         name: configure-spoke-rbac
       runAfter:
         - apply-base-workloads
-        - add-baremetal-workers
+        - install-console-demos
         - add-ai-workers
         - apply-coco-workloads
       params:

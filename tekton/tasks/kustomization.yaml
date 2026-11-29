@@ -35,6 +35,7 @@ resources:
   - apply-base-workloads.yaml
   - apply-virt-workloads.yaml
   - add-baremetal-workers.yaml
+  - install-console-demos.yaml
   - apply-ai-workloads.yaml
   - add-ai-workers.yaml
   - prepare-podvm-aws.yaml

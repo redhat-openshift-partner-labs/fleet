@@ -86,7 +86,7 @@ FLOWS = {
     },
     "post-provision": {
         "title": "post-provision pipeline",
-        "subtitle": "Twenty-three tasks configure identity, TLS and RBAC on the spoke, "
+        "subtitle": "Twenty-four tasks configure identity, TLS and RBAC on the spoke, "
         "apply the tier workloads, and publish the access details.",
         "place": {
             "load_config": (0, 0, 1),
@@ -106,6 +106,7 @@ FLOWS = {
             "apply_ai_workloads": (1, 6, 1),
             "prepare_podvm_aws": (2, 6, 1),
             "add_baremetal_workers": (0, 7, 1),
+            "install_console_demos": (0, 8, 1),
             "add_ai_workers": (1, 7, 1),
             "build_podvm_image_aws": (2, 7, 1),
             "apply_coco_workloads": (2, 8, 1),

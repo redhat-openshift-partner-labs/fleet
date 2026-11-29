@@ -31,6 +31,7 @@ Third parties have access to a spoke. A pipeline task derives each artifact on t
 | Keycloak admin Secret | Client ID and secret of the cluster's own OIDC client |
 | Installer AWS key of a `scoped` cluster | One AWS credential per operator, limited to that cluster |
 | The admin kubeconfig Secret that Hive writes, and its copy `<name>-spoke-kubeconfig` | Nothing |
+| The quay.io robot account in Secret `console-demos-pull-secret` | A copy of the console demos image in the internal registry of a `virt` cluster |
 
 Two rules apply to every change:
 
@@ -55,7 +56,7 @@ Every pipeline starts with `load-config`, which reads ConfigMap `fleet-pipeline-
 |---|---|---|---|
 | [`pre-provision`](../tekton/pipelines/pre-provision.yaml) | 14 | Push that adds `provision/<name>/` | `trigger-provision` |
 | [`provision`](../tekton/pipelines/provision.yaml) | 11 | `trigger-provision` | `trigger-post-provision` |
-| [`post-provision`](../tekton/pipelines/post-provision.yaml) | 23 | `trigger-post-provision` | `finalize-spoke` |
+| [`post-provision`](../tekton/pipelines/post-provision.yaml) | 24 | `trigger-post-provision` | `finalize-spoke` |
 | [`deprovision`](../tekton/pipelines/deprovision.yaml) | 7 | Push that adds `deprovision/<name>-archive` | `create-deployment-status` |
 
 A fifth pipeline, `test-vcluster`, runs `post-provision` against a temporary vCluster. See [vcluster.md](vcluster.md).
@@ -146,6 +147,7 @@ Diagram source: [diagrams/post-provision-flow.mermaid](diagrams/post-provision-f
 | `apply-base-workloads` | Spoke API | Runs kustomize build on workloads/base and applies the output to the spoke | `tier` is `base`, `virt`, `ai` or `coco` |
 | `apply-virt-workloads` | Spoke API | Installs Node Feature Discovery and OpenShift Virtualization on the spoke | `tier` is `virt` |
 | `add-baremetal-workers` | Hub API | Creates a bare-metal worker MachinePool on the hub | `tier` is `virt` |
+| `install-console-demos` | Hub API, Spoke API | Copies the console demos image into the spoke registry and installs its Helm chart | `tier` is `virt` |
 | `apply-ai-workloads` | Spoke API | Installs the OpenShift AI 2.x or 3.x operators on the spoke; GPU operators for nvidia-gpu | `tier` is `ai` |
 | `add-ai-workers` | Hub API | Creates a GPU worker MachinePool on the hub | `tier` is `ai` and `ai-accelerator` is `nvidia-gpu` |
 | `prepare-podvm-aws` | Spoke API, AWS | Reads the worker network from EC2 and opens the pod VM ports on its security groups | `tier` is `coco` |

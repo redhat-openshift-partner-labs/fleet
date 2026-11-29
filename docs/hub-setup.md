@@ -14,7 +14,7 @@ When the setup is complete, an operator can provision a cluster with the [user g
 | Tools | `oc` logged in as a cluster administrator, `jq`, and `aws` for the IAM check |
 | AWS identity | One identity for Crossplane with the IAM actions listed in [hub-config/README.md](../hub-config/README.md#credentials-setup) |
 | GitHub | Administrator access to fleet-clusters, to add a webhook, a deploy key and a GitHub App |
-| quay.io | A robot account that can read `quay.io/rhopl/fleet-pipeline` |
+| quay.io | A robot account that can read `quay.io/rhopl/fleet-pipeline`. For `virt` clusters, a robot account that can read `quay.io/rhopl/console-demos-ocp-virtualization`. |
 
 ## Steps
 
@@ -105,6 +105,7 @@ oc edit configmap fleet-pipeline-config -n openshift-pipelines
 | `github-app-id` | Empty | App ID of the GitHub App; see [fleet-clusters-setup.md](fleet-clusters-setup.md#github-app) |
 | `github-app-installation-id` | Empty | Installation ID of the GitHub App |
 | `privatebin-url` | `https://pastes.openshiftpartnerlabs.com` | URL of the PrivateBin service that holds the access pastes |
+| `console-demos-version` | `v1.0.0` | Release of the console demos plugin that `virt` clusters get: a tag of [console-plugin](https://github.com/redhat-openshift-partner-labs/console-plugin/releases) |
 
 [tekton/configmap-defaults.yaml](../tekton/configmap-defaults.yaml) holds every key. The other keys work with their defaults. [parameter-threading.md](parameter-threading.md) describes how a value reaches a task.
 
@@ -157,6 +158,19 @@ Follow [fleet-clusters-setup.md](fleet-clusters-setup.md). It creates the webhoo
 oc get serviceaccount ecoeng -n default
 ```
 
+### 11. Store the pull credential of the console demos image
+
+Only a hub that provisions `virt` clusters needs this step. `install-console-demos` copies the private image `quay.io/rhopl/console-demos-ocp-virtualization` into the registry of each `virt` cluster. Store the robot account that can read the repository:
+
+```bash
+oc create secret generic console-demos-pull-secret \
+  --from-literal=quay_username=<robot-account> \
+  --from-literal=quay_password=<robot-token> \
+  -n openshift-pipelines
+```
+
+The task uses the credential inside its own pod on the hub and writes it to no object on the spoke. It exits with 1 when the Secret or one of the two keys is missing.
+
 ## Secrets and accounts
 
 | Name | Namespace | Keys | Read by | Created in |
@@ -167,10 +181,11 @@ oc get serviceaccount ecoeng -n default
 | `fleet-git-ssh` | `openshift-pipelines` | `ssh-privatekey`, `known_hosts` | `git-clone` | Step 7 |
 | `fleet-webhook-secret` | `openshift-pipelines` | `WebHookSecretKey` | EventListener `fleet-cluster-lifecycle` | Step 9 |
 | `fleet-github-app-key` | `openshift-pipelines` | `private-key` | `create-deployment-status` | Step 9 |
+| `console-demos-pull-secret` | `openshift-pipelines` | `quay_username`, `quay_password` | `install-console-demos`. Needed for `virt` clusters only. | Step 11 |
 | `fleet-iam-read-only` | `openshift-pipelines` | `FLEET_IAM_AWS_ACCOUNT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` | `cleanup-hub-artifacts`. Optional; see the [user guide](user-guide.md#iam-resources-that-remain). | When needed |
 | ServiceAccount `ecoeng` | `default` | None | The CronJob of each cluster | Outside this repository |
 
-The names `keycloak-admin` and `fleet-github-app-key` are the defaults of `keycloak-admin-secret` and `github-app-key-secret` in the ConfigMap. The pipelines create every other Secret themselves, per cluster.
+The names `keycloak-admin`, `fleet-github-app-key` and `console-demos-pull-secret` are the defaults of the keys `keycloak-admin-secret`, `github-app-key-secret` and `console-demos-pull-secret` in the ConfigMap. The pipelines create every other Secret themselves, per cluster.
 
 ## Verify
 
@@ -182,6 +197,7 @@ The names `keycloak-admin` and `fleet-github-app-key` are the defaults of `keycl
 | Route | `oc get route fleet-cluster-lifecycle -n openshift-pipelines` | A host name |
 | Pull secret | The test pod of [image-pull-secret-setup.md](image-pull-secret-setup.md#3-verify) | The pod completes |
 | Secrets | `oc get secret keycloak-admin fleet-git-ssh fleet-webhook-secret fleet-github-app-key -n openshift-pipelines` | Four Secrets |
+| Console demos credential | `oc get secret console-demos-pull-secret -n openshift-pipelines` | The Secret, on a hub that provisions `virt` clusters |
 | Crossplane | `oc get providers.pkg.crossplane.io` | `provider-aws-iam` with `HEALTHY` `True` |
 | Cluster job account | `oc get serviceaccount ecoeng -n default` | The ServiceAccount |
 
