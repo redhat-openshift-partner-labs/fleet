@@ -67,6 +67,12 @@ spec:
     - name: privatebin-expire
       type: string
       default: "1week"
+    - name: console-demos-pull-secret
+      type: string
+      default: "console-demos-pull-secret"
+    - name: console-demos-version
+      type: string
+      default: "v1.0.0"
   results:
     - name: keycloak-url
     - name: keycloak-realm
@@ -89,6 +95,8 @@ spec:
     - name: github-app-key-secret
     - name: privatebin-url
     - name: privatebin-expire
+    - name: console-demos-pull-secret
+    - name: console-demos-version
   steps:
     - name: load
       image: $(params.pipeline-image)
@@ -125,3 +133,5 @@ spec:
         resolve "github-app-key-secret" "$(params.github-app-key-secret)" "fleet-github-app-key" "$(results.github-app-key-secret.path)"
         resolve "privatebin-url" "$(params.privatebin-url)" "https://pastes.openshiftpartnerlabs.com" "$(results.privatebin-url.path)"
         resolve "privatebin-expire" "$(params.privatebin-expire)" "1week" "$(results.privatebin-expire.path)"
+        resolve "console-demos-pull-secret" "$(params.console-demos-pull-secret)" "console-demos-pull-secret" "$(results.console-demos-pull-secret.path)"
+        resolve "console-demos-version" "$(params.console-demos-version)" "v1.0.0" "$(results.console-demos-version.path)"
